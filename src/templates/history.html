@@ -22,6 +22,11 @@
     <h2>历史消息（每页 20 条，走 MySQL）</h2>
     <a href="/chat">返回聊天室</a>
   </div>
+  {% if db_error %}
+  <div style="background:#fff7e6;border:1px solid #ffd591;color:#ad6800;padding:12px 16px;border-radius:4px;margin-bottom:16px">
+    ⚠️ {{ db_error }}
+  </div>
+  {% endif %}
   <table>
     <tr><th>昵称</th><th>内容</th><th>发送时间</th></tr>
     {% for r in rows %}

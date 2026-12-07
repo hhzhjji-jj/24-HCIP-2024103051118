@@ -35,9 +35,14 @@ def login(nick, ip):
     # 进入在线集合 + 写活跃时间
     rc.online_join(nick)
 
-    # 登录审计异步交给持久服务层（这里只发事件，不阻塞实时路径）
-    from .persistent import audit_login
-    audit_login(nick, ip)
+    # 登录审计 + 账号落库交给持久服务层；MySQL 不可用时降级放行（实时路径仍可用）
+    try:
+        from .persistent import audit_login, upsert_account
+        upsert_account(nick)
+        audit_login(nick, ip)
+    except Exception:
+        # 路径 6 故障分支：MySQL 挂了，Redis 会话照常建立，账号/审计稍后由恢复流程补
+        pass
 
     return token, nick
 

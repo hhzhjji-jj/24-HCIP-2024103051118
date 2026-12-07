@@ -76,13 +76,20 @@ def create_app():
             return redirect("/")
         cursor_ts = request.args.get("ts")
         cursor_id = request.args.get("id")
-        rows, next_cursor = persistent.history_page(cursor_ts, cursor_id, Config.HISTORY_PAGE)
+        try:
+            rows, next_cursor = persistent.history_page(cursor_ts, cursor_id, Config.HISTORY_PAGE)
+            db_error = None
+        except Exception as e:
+            # 路径 6 故障分支：MySQL 不可用时降级提示，而不是 500 报错
+            rows, next_cursor = [], None
+            db_error = f"历史库暂不可用（MySQL 连接失败），实时聊天不受影响。可稍后重试。详情：{type(e).__name__}"
         return render_template(
             "history.html",
             nick=nick,
             rows=rows,
             next_cursor=next_cursor,
             is_first_page=(cursor_ts is None),
+            db_error=db_error,
         )
 
     # ---------- 在线列表（轮询接口）----------
