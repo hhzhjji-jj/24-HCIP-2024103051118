@@ -1,6 +1,28 @@
 # -*- coding: utf-8 -*-
-"""全局配置。所有可调参数集中在此，敏感信息从环境变量读取（本地回退到默认值）。"""
+"""全局配置。所有可调参数集中在此，敏感信息从环境变量读取（本地回退到默认值）。
+.env 文件可选：若存在则自动加载（python-dotenv），不存在则直接用系统环境变量/默认值。
+"""
 import os
+
+
+def _load_dotenv():
+    """轻量加载 .env（不依赖 python-dotenv，避免额外安装）。"""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    env_path = os.path.join(root, ".env")
+    if not os.path.exists(env_path):
+        return
+    with open(env_path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            k, v = k.strip(), v.strip().strip('"').strip("'")
+            # 不覆盖已存在的系统环境变量
+            os.environ.setdefault(k, v)
+
+
+_load_dotenv()
 
 
 def _env(key, default):
@@ -12,7 +34,7 @@ class Config:
     MYSQL_HOST = _env("MYSQL_HOST", "127.0.0.1")
     MYSQL_PORT = int(_env("MYSQL_PORT", "3306"))
     MYSQL_USER = _env("MYSQL_USER", "root")
-    MYSQL_PASSWORD = _env("MYSQL_PASSWORD", "123456")
+    MYSQL_PASSWORD = _env("MYSQL_PASSWORD", "")  # 必须由 .env 或环境变量提供，不硬编码
     MYSQL_DB = _env("MYSQL_DB", "chatroom")
     MYSQL_CHARSET = "utf8mb4"
 
