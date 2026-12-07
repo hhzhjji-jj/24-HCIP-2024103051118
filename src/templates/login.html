@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>登录 - 聊天室</title>
+  <style>
+    body { font-family: "Microsoft YaHei", Arial; background:#f0f2f5; display:flex; justify-content:center; padding-top:80px; }
+    .card { background:#fff; padding:32px 40px; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,.1); width:360px; }
+    h1 { font-size:20px; margin:0 0 20px; text-align:center; }
+    input { width:100%; padding:10px; font-size:14px; box-sizing:border-box; border:1px solid #ccc; border-radius:4px; }
+    button { width:100%; padding:10px; margin-top:14px; background:#1677ff; color:#fff; border:0; border-radius:4px; font-size:15px; cursor:pointer; }
+    .error { color:#ff4d4f; margin-top:10px; font-size:13px; min-height:18px; }
+    .tip { color:#999; font-size:12px; margin-top:10px; text-align:center; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>进入聊天室</h1>
+    <form method="post">
+      <input name="nick" placeholder="输入昵称（1-32 位）" maxlength="32" autofocus>
+      <div class="error">{{ error or '' }}</div>
+      <button type="submit">进入</button>
+    </form>
+    <div class="tip">同一昵称不可重复进入；会话 30 分钟无操作需重新登录</div>
+  </div>
+</body>
+</html>

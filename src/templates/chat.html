@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>聊天室 - {{ nick }}</title>
+  <style>
+    body { font-family:"Microsoft YaHei",Arial; background:#f0f2f5; margin:0; }
+    .wrap { max-width:900px; margin:20px auto; background:#fff; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,.1); overflow:hidden; }
+    .head { display:flex; justify-content:space-between; align-items:center; padding:14px 20px; background:#1677ff; color:#fff; }
+    .head a { color:#fff; margin-left:16px; }
+    .body { display:flex; }
+    .chat { flex:1; padding:16px 20px; }
+    .msgs { height:380px; overflow-y:auto; border:1px solid #eee; border-radius:4px; padding:10px; }
+    .msg { margin-bottom:10px; font-size:14px; }
+    .msg .nick { color:#1677ff; font-weight:bold; }
+    .msg .time { color:#999; font-size:12px; margin-left:8px; }
+    .side { width:200px; border-left:1px solid #eee; padding:14px; background:#fafafa; }
+    .side h3 { font-size:14px; margin:0 0 10px; }
+    .side ul { list-style:none; padding:0; margin:0; font-size:13px; color:#333; }
+    .side li { margin-bottom:6px; }
+    .send { display:flex; margin-top:12px; gap:8px; }
+    .send input { flex:1; padding:9px; border:1px solid #ccc; border-radius:4px; }
+    .send button { padding:9px 18px; background:#1677ff; color:#fff; border:0; border-radius:4px; cursor:pointer; }
+    .warn { color:#ff4d4f; font-size:13px; min-height:18px; margin-top:6px; }
+    .meta { font-size:12px; color:#999; margin-top:10px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div>👋 {{ nick }} 你好</div>
+    <div>
+      <a href="/history">历史消息</a>
+      <form method="post" action="/logout" style="display:inline">
+        <button style="background:#ff4d4f;padding:4px 12px;border:0;border-radius:4px;cursor:pointer">登出</button>
+      </form>
+    </div>
+  </div>
+  <div class="body">
+    <div class="chat">
+      <div class="msgs" id="msgs">
+        {% for m in messages %}
+        <div class="msg">
+          <span class="nick">{{ m.nick }}</span>
+          <span class="time">{{ m.ts }}</span>
+          <div>{{ m.content }}</div>
+        </div>
+        {% else %}
+        <div style="color:#999;font-size:13px">暂无消息，来发第一条吧～</div>
+        {% endfor %}
+      </div>
+      <div class="warn" id="warn"></div>
+      <div class="send">
+        <input id="content" placeholder="输入消息（≤500字，120秒内不能重复）" maxlength="500">
+        <button onclick="send()">发送</button>
+      </div>
+      <div class="meta">热窗口当前 {{ hot_size }} / 200 条；更早消息请到「历史消息」翻查</div>
+    </div>
+    <div class="side">
+      <h3>在线 {{ online_count }} 人</h3>
+      <ul id="online">
+        {% for n in online_list %}<li>{{ n }}</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+<script>
+async function send() {
+  const input = document.getElementById('content');
+  const warn = document.getElementById('warn');
+  const content = input.value.trim();
+  if (!content) return;
+  const fd = new FormData();
+  fd.append('content', content);
+  const resp = await fetch('/send', { method: 'POST', body: fd });
+  const data = await resp.json();
+  if (!data.ok) {
+    warn.textContent = data.error || '发送失败';
+    return;
+  }
+  warn.textContent = '';
+  input.value = '';
+  location.reload();
+}
+document.getElementById('content').addEventListener('keydown', e => {
+  if (e.key === 'Enter') send();
+});
+setInterval(async () => {
+  const resp = await fetch('/online');
+  if (!resp.ok) return;
+  const data = await resp.json();
+  const ul = document.getElementById('online');
+  document.querySelector('.side h3').textContent = '在线 ' + data.count + ' 人';
+  ul.innerHTML = data.members.map(n => '<li>' + n + '</li>').join('');
+}, 5000);
+</script>
+</body>
+</html>

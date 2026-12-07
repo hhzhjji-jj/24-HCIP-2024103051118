@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>历史消息 - {{ nick }}</title>
+  <style>
+    body { font-family:"Microsoft YaHei",Arial; background:#f0f2f5; margin:0; }
+    .wrap { max-width:800px; margin:20px auto; background:#fff; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,.1); padding:24px; }
+    .head { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+    table { width:100%; border-collapse:collapse; font-size:14px; }
+    th, td { border:1px solid #eee; padding:8px 10px; text-align:left; }
+    th { background:#fafafa; }
+    .pager { margin-top:16px; }
+    .pager a { display:inline-block; padding:6px 14px; background:#1677ff; color:#fff; border-radius:4px; text-decoration:none; }
+    .pager .disabled { color:#999; }
+    .empty { color:#999; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h2>历史消息（每页 20 条，走 MySQL）</h2>
+    <a href="/chat">返回聊天室</a>
+  </div>
+  <table>
+    <tr><th>昵称</th><th>内容</th><th>发送时间</th></tr>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.nick }}</td>
+      <td>{{ r.content }}</td>
+      <td>{{ r.created_at }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="3" class="empty">暂无历史消息</td></tr>
+    {% endfor %}
+  </table>
+  <div class="pager">
+    {% if next_cursor %}
+      <a href="/history?ts={{ next_cursor.ts }}&id={{ next_cursor.id }}">下一页（更早）</a>
+    {% else %}
+      <span class="disabled">{% if is_first_page %}已是第一页{% else %}已到最早一页，没有更早的消息了{% endif %}</span>
+    {% endif %}
+  </div>
+</div>
+</body>
+</html>
