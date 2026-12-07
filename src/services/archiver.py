@@ -39,16 +39,38 @@ def _archive_loop():
         time.sleep(Config.ARCHIVE_FLUSH_INTERVAL)
 
 
+def _sweep_loop():
+    """F5 定时清理线程：每 60s 扫描一次在线集合，把 10 分钟无活动的成员清掉。"""
+    while not _stop.is_set():
+        try:
+            from . import realtime
+            realtime.online_snapshot()   # 该函数内部会顺带清理超时成员
+        except Exception:
+            pass
+        # 分 10 段等待，便于快速响应 stop
+        for _ in range(10):
+            if _stop.is_set():
+                return
+            time.sleep(6)
+
+
+_sweeper = None
+
+
 def start_worker():
-    global _worker
-    if _worker and _worker.is_alive():
-        return
+    global _worker, _sweeper
     _stop.clear()
-    _worker = threading.Thread(target=_archive_loop, daemon=True, name="archiver")
-    _worker.start()
+    if not (_worker and _worker.is_alive()):
+        _worker = threading.Thread(target=_archive_loop, daemon=True, name="archiver")
+        _worker.start()
+    if not (_sweeper and _sweeper.is_alive()):
+        _sweeper = threading.Thread(target=_sweep_loop, daemon=True, name="sweeper")
+        _sweeper.start()
 
 
 def stop_worker():
     _stop.set()
     if _worker:
         _worker.join(timeout=3)
+    if _sweeper:
+        _sweeper.join(timeout=3)
