@@ -62,7 +62,7 @@ class Config:
 
     # ===== 归档 =====
     ARCHIVE_BATCH_SIZE = 50       # 每批最多落 50 条
-    ARCHIVE_FLUSH_INTERVAL = 1.0  # 最多 1 秒刷一次
+    ARCHIVE_FLUSH_INTERVAL = 0.3  # 最多 0.3 秒刷一次，保证 N3 落地时延 ≤ 3s
     ARCHIVE_PENDING_KEY = "cr:msg:pending"  # 待归档队列
 
     COOKIE_NAME = "cr_token"

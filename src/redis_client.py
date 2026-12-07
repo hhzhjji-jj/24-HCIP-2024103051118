@@ -123,9 +123,14 @@ def pending_push(msg_json):
 
 
 def pending_pop(n):
-    """一次性弹出最多 n 条待归档消息。"""
-    items = r().lpop(Config.ARCHIVE_PENDING_KEY, n)
-    return items or []
+    """一次弹出最多 n 条待归档消息（兼容旧版 Redis，不用 LPOP count）。"""
+    items = []
+    for _ in range(n):
+        item = r().lpop(Config.ARCHIVE_PENDING_KEY)
+        if item is None:
+            break
+        items.append(item)
+    return items
 
 
 def pending_count():

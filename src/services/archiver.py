@@ -19,14 +19,22 @@ _sweeper = None
 def _archive_loop():
     """不停从待归档队列取消息写 MySQL；失败的塞回队首，下一轮再试。"""
     while not _stop.is_set():
-        batch = rc.pending_pop(Config.ARCHIVE_BATCH_SIZE)
+        try:
+            batch = rc.pending_pop(Config.ARCHIVE_BATCH_SIZE)
+        except Exception as e:
+            print(f"[archiver] 取队列失败: {e}", flush=True)
+            time.sleep(1.0)
+            continue
         for item in batch:
             try:
                 msg = json.loads(item)
                 persistent.message_archive(msg)
-            except Exception:
-                # 单条写失败：塞回队首，等下一轮
-                rc.r().lpush(Config.ARCHIVE_PENDING_KEY, item)
+            except Exception as e:
+                print(f"[archiver] 落库失败，塞回队首: {e}", flush=True)
+                try:
+                    rc.r().lpush(Config.ARCHIVE_PENDING_KEY, item)
+                except Exception:
+                    pass
                 time.sleep(0.2)
         time.sleep(Config.ARCHIVE_FLUSH_INTERVAL)
 
