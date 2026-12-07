@@ -14,7 +14,7 @@ from src.config import Config
 
 
 def rebuild():
-    r = rc.get_redis()
+    r = rc.r()
 
     # 1) 清空（避免脏数据）
     for key in [Config.KEY_NICK_SET, Config.KEY_HOT_WINDOW]:

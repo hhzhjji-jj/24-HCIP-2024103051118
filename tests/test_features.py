@@ -94,9 +94,9 @@ def f3_first_screen_20(token):
     for i in range(25):
         http("POST", "/send", {"content": f"f3测试_{int(time.time())}_{i}"}, cookie=token)
     time.sleep(2.0)  # 等待归档
-    hot = rc.hot_len()
+    hot = rc.hot_count()
     # 首屏接口通过 /chat 页面渲染，这里直接验证热窗口可读 20 条
-    recent = rc.hot_recent(Config.HOT_FETCH)
+    recent = rc.hot_top(Config.HOT_FETCH)
     print(f"[F3] 热窗口长度={hot}（期望≥20），首屏可取 {len(recent)} 条（期望=20）")
     return hot >= 20 and len(recent) == 20
 
@@ -128,13 +128,13 @@ def f7_hot_window_cap(token):
     """F7：发 300 条后热窗口 ≤200，历史仍可从 MySQL 查。"""
     from src import redis_client as rc
     from src.services import persistent
-    start_total = persistent.total_messages()
+    start_total = persistent.message_total()
     # 发 300 条不同内容的消息
     for i in range(300):
         http("POST", "/send", {"content": f"f7压测_{int(time.time())}_{i}"}, cookie=token)
     time.sleep(5.0)  # 等归档
-    hot = rc.hot_len()
-    after_total = persistent.total_messages()
+    hot = rc.hot_count()
+    after_total = persistent.message_total()
     growth = after_total - start_total
     print(f"[F7] 发送 300 条后：热窗口长度={hot}（期望 ≤200），MySQL 新增 {growth} 条（期望 ≈300）")
     return hot <= 200 and growth >= 280
