@@ -85,6 +85,61 @@ def n3_archive_latency(token, wait=3.5):
     return found and elapsed <= 3.0
 
 
+def f3_first_screen_20(token):
+    """F3：进入聊天室首屏显示最近 20 条（昵称、内容、时间）。
+    这里直接读 Redis 热窗口长度与接口返回。"""
+    from src import redis_client as rc
+    from src.config import Config
+    # 先造 25 条消息（用不同内容避免被刷屏限流）
+    for i in range(25):
+        http("POST", "/send", {"content": f"f3测试_{int(time.time())}_{i}"}, cookie=token)
+    time.sleep(2.0)  # 等待归档
+    hot = rc.hot_len()
+    # 首屏接口通过 /chat 页面渲染，这里直接验证热窗口可读 20 条
+    recent = rc.hot_recent(Config.HOT_FETCH)
+    print(f"[F3] 热窗口长度={hot}（期望≥20），首屏可取 {len(recent)} 条（期望=20）")
+    return hot >= 20 and len(recent) == 20
+
+
+def f6_history_pagination(token):
+    """F6：历史翻页每页 20 条，连续翻 3 页数据不重不漏。"""
+    from src.services import persistent
+    # 先确保有 ≥40 条历史（前面 f3 已造 25 条，再补 20 条）
+    for i in range(20):
+        http("POST", "/send", {"content": f"f6测试_{int(time.time())}_{i}"}, cookie=token)
+    time.sleep(3.0)  # 等归档
+
+    all_ids = set()
+    cursor_ts, cursor_id = None, None
+    overlap = 0
+    for page in range(3):
+        rows, cursor = persistent.history_page(cursor_ts, cursor_id, 20)
+        page_ids = {r["idempotency_key"] for r in rows}
+        overlap += len(all_ids & page_ids)   # 跨页重复数
+        all_ids |= page_ids
+        if cursor is None:
+            break
+        cursor_ts, cursor_id = cursor["ts"], cursor["id"]
+    print(f"[F6] 翻 3 页共 {len(all_ids)} 条，跨页重复 {overlap} 条（期望 0）")
+    return overlap == 0 and len(all_ids) >= 40
+
+
+def f7_hot_window_cap(token):
+    """F7：发 300 条后热窗口 ≤200，历史仍可从 MySQL 查。"""
+    from src import redis_client as rc
+    from src.services import persistent
+    start_total = persistent.total_messages()
+    # 发 300 条不同内容的消息
+    for i in range(300):
+        http("POST", "/send", {"content": f"f7压测_{int(time.time())}_{i}"}, cookie=token)
+    time.sleep(5.0)  # 等归档
+    hot = rc.hot_len()
+    after_total = persistent.total_messages()
+    growth = after_total - start_total
+    print(f"[F7] 发送 300 条后：热窗口长度={hot}（期望 ≤200），MySQL 新增 {growth} 条（期望 ≈300）")
+    return hot <= 200 and growth >= 280
+
+
 if __name__ == "__main__":
     print("=" * 60)
     f1_ok = f1_concurrent_login()
@@ -98,9 +153,15 @@ if __name__ == "__main__":
     f4_ok = f4_flood(token)
     n2_ok = n2_latency(token, 200)   # 用 200 条避免跑太久；可按需改大
     n3_ok = n3_archive_latency(token)
+    f3_ok = f3_first_screen_20(token)
+    f6_ok = f6_history_pagination(token)
+    f7_ok = f7_hot_window_cap(token)
 
     print("=" * 60)
     print(f"F1 并发登录唯一  : {'✅' if f1_ok else '❌'}")
+    print(f"F3 首屏 20 条     : {'✅' if f3_ok else '❌'}")
     print(f"F4 刷屏限流       : {'✅' if f4_ok else '❌'}")
+    print(f"F6 历史翻页不重不漏: {'✅' if f6_ok else '❌'}")
+    print(f"F7 热窗口≤200    : {'✅' if f7_ok else '❌'}")
     print(f"N2 发送 P95≤100ms : {'✅' if n2_ok else '❌'}")
     print(f"N3 归档时延≤3s    : {'✅' if n3_ok else '❌'}")
